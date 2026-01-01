@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Documentation - Payment Orchestrator</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            line-height: 1.8;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1, h2, h3 {
+            color: #f1f5f9;
+        }
+
+        h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+
+        .endpoint {
+            background: #1e293b;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .method {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .method.post { background: #10b981; }
+        .method.get { background: #3b82f6; }
+
+        .path {
+            font-family: 'Courier New', monospace;
+            color: #fbbf24;
+            font-size: 1.1em;
+        }
+
+        pre {
+            background: #0f172a;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            border: 1px solid #334155;
+        }
+
+        code {
+            color: #a78bfa;
+        }
+
+        .response {
+            margin-top: 15px;
+        }
+
+        a {
+            color: #60a5fa;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .nav {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        .nav a {
+            margin-right: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Payment Orchestrator API Documentation</h1>
+
+    <div class="nav">
+        <a href="/dashboard.html">← Back to Dashboard</a>
+        <a href="/health">Health Check</a>
+    </div>
+
+    <h2>Base URL</h2>
+    <pre><code>http://localhost:8080/api/v1</code></pre>
+
+    <h2>Endpoints</h2>
+
+    <div class="endpoint">
+        <h3>
+            <span class="method post">POST</span>
+            <span class="path">/transactions</span>
+        </h3>
+        <p>Create and process a new payment transaction</p>
+        
+        <h4>Request Body:</h4>
+        <pre><code>{
+  "amount": 100.00,
+  "currency": "USD",
+  "method": "CARD",           // CARD, ACH, WIRE, CRYPTO, STABLECOIN
+  "from_account": "acct_123",
+  "to_account": "acct_456",
+  "description": "Payment for services",
+  "routing": {
+    "optimize_for": "COST",   // COST, SPEED, RELIABILITY
+    "max_cost": 5.0,          // Optional
+    "max_time": 60,           // Optional (seconds)
+    "min_reliability": 0.95   // Optional (0-1)
+  },
+  "metadata": {
+    "invoice_id": "INV-001"
+  }
+}</code></pre>
+
+        <div class="response">
+            <h4>Response (201 Created):</h4>
+            <pre><code>{
+  "id": "txn_abc123...",
+  "amount": 100.00,
+  "currency": "USD",
+  "method": "CARD",
+  "status": "COMPLETED",         // PENDING, PROCESSING, COMPLETED, FAILED, RETRYING
+  "provider_id": "stripe",
+  "provider_txn_id": "ch_xyz789",
+  "fraud_score": 0.15,
+  "routing_decision": "Selected Stripe (priority: 10) - Lowest cost...",
+  "created_at": "2025-01-01T12:00:00Z",
+  "completed_at": "2025-01-01T12:00:02Z"
+}</code></pre>
+        </div>
+    </div>
+
+    <div class="endpoint">
+        <h3>
+            <span class="method get">GET</span>
+            <span class="path">/transactions</span>
+        </h3>
+        <p>List all transactions</p>
+
+        <div class="response">
+            <h4>Response (200 OK):</h4>
+            <pre><code>[
+  {
+    "id": "txn_abc123",
+    "amount": 100.00,
+    "status": "COMPLETED",
+    ...
+  },
+  ...
+]</code></pre>
+        </div>
+    </div>
+
+    <div class="endpoint">
+        <h3>
+            <span class="method get">GET</span>
+            <span class="path">/transactions/{id}</span>
+        </h3>
+        <p>Get a specific transaction by ID</p>
+
+        <div class="response">
+            <h4>Response (200 OK):</h4>
+            <pre><code>{
+  "id": "txn_abc123",
+  "amount": 100.00,
+  "status": "COMPLETED",
+  "provider_id": "stripe",
+  ...
+}</code></pre>
+        </div>
+    </div>
+
+    <div class="endpoint">
+        <h3>
+            <span class="method get">GET</span>
+            <span class="path">/transactions/{id}/retries</span>
+        </h3>
+        <p>Get retry logs for a transaction</p>
+
+        <div class="response">
+            <h4>Response (200 OK):</h4>
+            <pre><code>[
+  {
+    "id": "retry_xyz",
+    "transaction_id": "txn_abc123",
+    "attempt_number": 1,
+    "provider_id": "stripe",
+    "error": "payment declined by issuing bank",
+    "next_retry_at": "2025-01-01T12:05:00Z",
+    "created_at": "2025-01-01T12:00:00Z"
+  }
+]</code></pre>
+        </div>
+    </div>
+
+    <div class="endpoint">
+        <h3>
+            <span class="method get">GET</span>
+            <span class="path">/providers</span>
+        </h3>
+        <p>List all payment providers and their configurations</p>
+
+        <div class="response">
+            <h4>Response (200 OK):</h4>
+            <pre><code>[
+  {
+    "id": "stripe",
+    "name": "Stripe",
+    "methods": ["CARD"],
+    "is_active": true,
+    "priority": 10,
+    "cost_percent": 2.9,
+    "fixed_cost": 0.30,
+    "avg_process_time": 2,
+    "success_rate": 0.98,
+    "daily_limit": 1000000,
+    "current_volume": 45000
+  },
+  ...
+]</code></pre>
+        </div>
+    </div>
+
+    <div class="endpoint">
+        <h3>
+            <span class="method post">POST</span>
+            <span class="path">/webhooks/{provider_id}</span>
+        </h3>
+        <p>Receive webhook callbacks from payment providers</p>
+
+        <h4>Headers:</h4>
+        <pre><code>X-Event-Type: charge.succeeded
+X-Signature: sha256_signature_here</code></pre>
+
+        <h4>Request Body:</h4>
+        <pre><code>{
+  "id": "evt_123",
+  "type": "charge.succeeded",
+  "data": {
+    "transaction_id": "txn_abc123",
+    "status": "completed"
+  }
+}</code></pre>
+
+        <div class="response">
+            <h4>Response (200 OK):</h4>
+            <pre><code>{
+  "status": "processed"
+}</code></pre>
+        </div>
+    </div>
+
+    <div class="endpoint">
+        <h3>
+            <span class="method get">GET</span>
+            <span class="path">/dashboard/stats</span>
+        </h3>
+        <p>Get dashboard statistics</p>
+
+        <div class="response">
+            <h4>Response (200 OK):</h4>
+            <pre><code>{
+  "total_transactions": 150,
+  "completed_transactions": 142,
+  "failed_transactions": 3,
+  "retrying_transactions": 5,
+  "total_volume": 45000.00,
+  "avg_fraud_score": 0.125
+}</code></pre>
+        </div>
+    </div>
+
+    <h2>Payment Routing Logic</h2>
+    <p>The orchestrator intelligently routes payments based on:</p>
+    <ul>
+        <li><strong>Cost Optimization:</strong> Selects the provider with the lowest fees</li>
+        <li><strong>Speed Optimization:</strong> Selects the fastest processing provider</li>
+        <li><strong>Reliability Optimization:</strong> Selects the provider with highest success rate</li>
+        <li><strong>Fraud Detection:</strong> Scores transactions and blocks high-risk payments</li>
+        <li><strong>Auto-Retry:</strong> Automatically retries failed transactions with exponential backoff</li>
+        <li><strong>Provider Limits:</strong> Respects daily limits and distributes load</li>
+    </ul>
+
+    <h2>Fraud Detection</h2>
+    <p>Each transaction receives a fraud score (0-1):</p>
+    <ul>
+        <li><strong>0.00 - 0.10:</strong> Minimal risk (auto-approve)</li>
+        <li><strong>0.10 - 0.30:</strong> Low risk (auto-approve)</li>
+        <li><strong>0.30 - 0.60:</strong> Medium risk (auto-approve with monitoring)</li>
+        <li><strong>0.60 - 0.85:</strong> High risk (requires manual review)</li>
+        <li><strong>0.85 - 1.00:</strong> Critical risk (auto-block)</li>
+    </ul>
+
+    <h2>Retry Strategy</h2>
+    <p>Failed transactions are automatically retried with exponential backoff:</p>
+    <ul>
+        <li><strong>Attempt 1:</strong> 5 seconds</li>
+        <li><strong>Attempt 2:</strong> 10 seconds</li>
+        <li><strong>Attempt 3:</strong> 20 seconds</li>
+        <li><strong>Attempt 4:</strong> 40 seconds</li>
+        <li><strong>Attempt 5:</strong> 80 seconds</li>
+        <li><strong>After 5 attempts:</strong> Transaction marked as permanently failed</li>
+    </ul>
+
+    <footer style="margin-top: 50px; padding-top: 30px; border-top: 1px solid #334155; text-align: center; color: #94a3b8;">
+        <p>Payment Orchestrator PoC - Built with Go</p>
+        <p><a href="/dashboard.html">Dashboard</a> | <a href="/health">Health Check</a></p>
+    </footer>
+</body>
+</html>

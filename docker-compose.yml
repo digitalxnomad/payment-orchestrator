@@ -1,0 +1,12 @@
+version: '3.8'
+
+services:
+  payment-orchestrator:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/root/data
+    environment:
+      - DB_PATH=/root/data/payment_orchestrator.db
+    restart: unless-stopped
