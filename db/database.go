@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"time"
+
+	"payment-orchestrator/models"
 
 	_ "github.com/mattn/go-sqlite3"
-	"payment-orchestrator/models"
 )
 
 type Database struct {
@@ -97,7 +97,7 @@ func (db *Database) createTables() error {
 
 func (db *Database) SaveTransaction(txn *models.Transaction) error {
 	metadataJSON, _ := json.Marshal(txn.Metadata)
-	
+
 	query := `INSERT INTO transactions 
 		(id, amount, currency, method, status, provider_id, provider_txn_id, 
 		from_account, to_account, description, metadata, created_at, updated_at, 
@@ -115,7 +115,7 @@ func (db *Database) SaveTransaction(txn *models.Transaction) error {
 
 func (db *Database) UpdateTransaction(txn *models.Transaction) error {
 	metadataJSON, _ := json.Marshal(txn.Metadata)
-	
+
 	query := `UPDATE transactions SET 
 		status = ?, provider_txn_id = ?, updated_at = ?, completed_at = ?,
 		retry_count = ?, last_error = ?, fraud_score = ?
@@ -199,7 +199,7 @@ func (db *Database) GetAllTransactions() ([]*models.Transaction, error) {
 
 func (db *Database) SaveProvider(provider *models.PaymentProvider) error {
 	methodsJSON, _ := json.Marshal(provider.Methods)
-	
+
 	query := `INSERT OR REPLACE INTO providers 
 		(id, name, methods, is_active, priority, cost_percent, fixed_cost, 
 		avg_process_time, success_rate, daily_limit, current_volume)
@@ -311,7 +311,7 @@ func (db *Database) GetRetryLogs(transactionID string) ([]*models.RetryLog, erro
 
 func (db *Database) SaveWebhookEvent(event *models.WebhookEvent) error {
 	payloadJSON, _ := json.Marshal(event.Payload)
-	
+
 	query := `INSERT INTO webhook_events 
 		(id, provider_id, event_type, payload, signature, received_at, processed_at, status)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
